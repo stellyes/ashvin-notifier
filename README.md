@@ -32,10 +32,26 @@ Use `python run.py` to see errors in a console.
 
 ## Start at login
 
-Create a shortcut in `shell:startup`:
+Create a shortcut in the Startup folder.
 
-- Target: `"<path to pythonw.exe>" "<project folder>\run.py"`
-- Start in: `<project folder>`
+**PowerShell** (run from the project folder):
+```
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup') + '\Ashvin Notifier.lnk')
+$s.TargetPath = (Get-Command pythonw).Source
+$s.Arguments = '"' + (Resolve-Path run.py) + '"'
+$s.WorkingDirectory = (Get-Location).Path
+$s.Save()
+```
+
+**Manual**
+1. Find `pythonw.exe`: run `where pythonw` in a terminal.
+2. Press Win+R, enter `shell:startup`, press Enter.
+3. Right-click in the folder > New > Shortcut.
+4. Location: `"<path to pythonw.exe>" "<project folder>\run.py"`. Click Next.
+5. Name: `Ashvin Notifier`. Click Finish.
+6. Right-click the shortcut > Properties. Set Start in to `<project folder>`. Click OK.
+
+Remove the shortcut to stop starting at login. Do not also start the app manually; a second instance duplicates the tray icon and notifications.
 
 ## Use
 
