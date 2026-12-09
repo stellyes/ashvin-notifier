@@ -59,7 +59,10 @@ def new_notifications(hits, notes):
 
 def fmt_time(ts):
     try:
-        return datetime.fromisoformat(ts).astimezone().strftime("%b %d, %I:%M %p")
+        received = datetime.fromisoformat(ts)
+        if received.tzinfo is None:
+            received = received.replace(tzinfo=timezone.utc)
+        return received.astimezone().strftime("%b %d, %I:%M %p")
     except ValueError:
         return ts
 

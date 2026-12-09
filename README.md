@@ -76,6 +76,7 @@ Remove the shortcut to stop starting at login. Do not also start the app manuall
 - Scans documents created in the last 24 hours.
 - Name matching ignores case and surrounding spaces.
 - Alerts when Ashvin matches a patient to the document, a few minutes after receipt.
+- Displays received times in the computer's local time zone; timestamps without an offset are treated as UTC.
 - Windows notification text: `Ashvin: Incoming documents for "First Last"`.
 - First check after launch adds missed faxes to the Notifications tab without Windows notifications.
 - Faxes older than 24 hours at launch are not detected.

@@ -1,4 +1,7 @@
-from run import matches
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from run import fmt_time, matches, new_notifications
 
 # Verifies query format, not patient information 
 doc = {"patients": [{"first_name": "Jane", "last_name": "Smith"}, {"first_name": None, "last_name": "Doe"}]}
@@ -7,7 +10,18 @@ assert matches(doc, [("John", "Smith")]) == []
 assert matches({"patients": None}, [("Jane", "Smith")]) == []
 print("ok")
 
-from run import new_notifications
+class PacificDateTime(datetime):
+    def astimezone(self, tz=None):
+        return super().astimezone(tz or timezone(timedelta(hours=-8)))
+
+
+with patch("run.datetime", PacificDateTime):
+    assert fmt_time("2026-12-09T15:37:54.314358") == "Dec 09, 07:37 AM"
+    assert fmt_time("2026-12-09T15:37:54Z") == "Dec 09, 07:37 AM"
+    assert fmt_time("2026-12-09T17:37:54+02:00") == "Dec 09, 07:37 AM"
+    assert fmt_time("invalid timestamp") == "invalid timestamp"
+print("ok")
+
 # Verifies new notification detection logic
 notes = [{"doc_id": "d1", "first": "Jane", "last": "Smith", "received": "2026-12-04T10:00:00Z", "read": True}]
 hits = {("d1", "JANE", "smith", "2026-12-04T10:00:00Z"), ("d2", "Jane", "Smith", "2026-12-04T11:00:00Z"),
