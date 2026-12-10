@@ -1,4 +1,3 @@
-"""Ashvin fax notifier: tray app that alerts when a document arrives for a monitored patient name."""
 import ctypes
 import json
 import threading
@@ -13,7 +12,7 @@ import pystray
 import requests
 from PIL import Image, ImageDraw, ImageTk
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).parent # directory containing this script
 NAMES_FILE = HERE / "names.json"
 NOTES_FILE = HERE / "notifications.json"
 MAX_NOTES = 200  # shortcut: oldest notifications are dropped past this, raise it if people need a longer history
@@ -25,7 +24,7 @@ APP_USER_MODEL_ID = "Ashvin.Notifier"
 
 def set_app_user_model_id():
     """Set the application user model ID for Windows taskbar integration."""
-    set_id = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
+    set_id = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID # wtf kind of API is this setcurrentprocessexplicitappusermodelID be so fkn fr 
     set_id.argtypes = [ctypes.c_wchar_p]
     set_id.restype = ctypes.c_long
     result = set_id(APP_USER_MODEL_ID)
@@ -34,6 +33,7 @@ def set_app_user_model_id():
 
 
 def load_env():
+    """Get the deets from the .env file."""
     env = {}
     for line in (HERE / ".env").read_text().splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
@@ -69,6 +69,7 @@ def new_notifications(hits, notes):
 
 
 def fmt_time(ts):
+    """Convert UTC to machine's local timezone"""
     try:
         received = datetime.fromisoformat(ts)
         if received.tzinfo is None:
@@ -152,6 +153,7 @@ class App:
         st.configure(".", background="white", foreground=colors["ink"], font=font)
         st.configure("Title.TLabel", font=("Segoe UI Semibold", 12))
         st.configure("Brand.TLabel", foreground="#638e98", font=("Segoe UI", 14))
+        st.configure("BrandSuffix.TLabel", foreground=colors["muted"], font=("Segoe UI", 14))
         st.configure("Muted.TLabel", foreground=colors["muted"], font=("Segoe UI", 9))
 
         # Entry field styling
@@ -184,12 +186,18 @@ class App:
                lightcolor=[("selected", colors["mist"])], expand=[("selected", (0, 0, 0, 0))],
                padding=[("selected", (22, 5, 12, 5))])  # clam shrinks the selected tab's padding by default
 
+        # Main frame for the application content
         frame = ttk.Frame(self.root, padding=14)
         frame.pack(fill="both", expand=True)
         pad = {"padx": 4, "pady": 4}
-        self.logo = ImageTk.PhotoImage(Image.open(HERE / "ashvin.png").convert("RGBA").resize((26, 26), Image.LANCZOS))
-        ttk.Label(frame, image=self.logo, text=" ashvin", compound="left", style="Brand.TLabel").grid(
-            row=0, column=0, sticky="w", **pad)
+        
+        # we fucking love LANCZOS 
+        self.logo = ImageTk.PhotoImage(Image.open(HERE / "ashvin.png").convert("RGBA").resize((26, 26), Image.LANCZOS)) 
+        
+        brand = ttk.Frame(frame)
+        brand.grid(row=0, column=0, sticky="w", **pad)
+        ttk.Label(brand, image=self.logo, text=" ashvin", compound="left", style="Brand.TLabel").pack(side="left")
+        ttk.Label(brand, text="notifier", style="BrandSuffix.TLabel").pack(side="left")
         self.tabs = ttk.Notebook(frame)
         self.tabs.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
 
@@ -211,6 +219,7 @@ class App:
         ttk.Button(names, text="Add", style="Accent.TButton", command=self.add_name).grid(row=2, column=2, sticky="ew", **pad)
         self.last.bind("<Return>", lambda e: self.add_name())
 
+        # Notifications tab for displaying patient notifications
         notes = ttk.Frame(self.tabs, padding=8)
         self.tabs.add(notes, text="Notifications", image=self.tab_blank, compound="right")
         self.notes_tree = ttk.Treeview(notes, columns=("patient", "received"), show="headings", height=8)
@@ -228,6 +237,7 @@ class App:
         ttk.Button(notes, text="Mark all read", command=lambda: self.mark_read(self.notes_tree.get_children())).grid(
             row=1, column=1, sticky="new", **pad)
 
+        # Status bar at the bottom of the main frame
         self.status = ttk.Label(frame, text="Waiting for first check…", style="Muted.TLabel")
         self.status.grid(row=2, column=0, sticky="w", padx=4, pady=(8, 0))
         self.refresh_list()

@@ -10,10 +10,7 @@ Windows tray app. Alerts when Ashvin receives a fax for a monitored patient name
 
 ## Setup
 
-1. Install dependencies:
-   ```
-   python -m pip install -r requirements.txt
-   ```
+1. Install Python 3.11 or newer for Windows. If `get_started.ps1` cannot find a compatible installation, it offers to open the official Python downloads page.
 2. Create `.env` in the project folder:
    ```
    employee_key=YOUR_API_KEY
@@ -21,6 +18,7 @@ Windows tray app. Alerts when Ashvin receives a fax for a monitored patient name
    org_id=YOUR_ORG_ID
    ```
    `employee_key` is used. `manager_key` is used only if `employee_key` is absent.
+3. In File Explorer, right-click `get_started.ps1` and select **Run with PowerShell**. The script checks for Python 3.11+, installs the requirements, creates the Start Menu and Startup shortcuts, and starts the app. If it prompts you to install Python, install it, then run the script again.
 
 ## Run
 
@@ -28,41 +26,11 @@ Windows tray app. Alerts when Ashvin receives a fax for a monitored patient name
 pythonw run.py
 ```
 
-Use `python run.py` to see errors in a console.
+Use `python run.py` to see errors in a console. `pythonw.exe` runs python applications without opening a console window, hence why it's preferred in this specific use case.
 
 ## Start at login
 
-Create a shortcut in the Startup folder.
-
-Windows uses the app's registered identity as the notification sender name. Create a matching shortcut in the Start Menu's Programs folder, named **Ashvin Notifier**, so notifications show that name instead of Python.
-
-**PowerShell** (run from the project folder):
-```
-$programs = [Environment]::GetFolderPath('Programs')
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut($programs + '\Ashvin Notifier.lnk')
-$s.TargetPath = (Get-Command pythonw).Source
-$s.Arguments = '"' + (Resolve-Path run.py) + '"'
-$s.WorkingDirectory = (Get-Location).Path
-$s.Save()
-
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup') + '\Ashvin Notifier.lnk')
-$s.TargetPath = (Get-Command pythonw).Source
-$s.Arguments = '"' + (Resolve-Path run.py) + '"'
-$s.WorkingDirectory = (Get-Location).Path
-$s.Save()
-```
-
-**Manual**
-1. Find `pythonw.exe`: run `where pythonw` in a terminal.
-2. Press Win+R, enter `shell:startup`, press Enter.
-3. Right-click in the folder > New > Shortcut.
-4. Location: `"<path to pythonw.exe>" "<project folder>\run.py"`. Click Next.
-5. Name: `Ashvin Notifier`. Click Finish.
-6. Right-click the shortcut > Properties. Set Start in to `<project folder>`. Click OK.
-
-Remove the shortcut to stop starting at login. Do not also start the app manually; a second instance duplicates the tray icon and notifications.
-
-If creating shortcuts manually, also place a shortcut named `Ashvin Notifier` in the Start Menu's Programs folder (`shell:Programs`) with the same target, arguments, and Start in folder.
+`get_started.ps1` creates an **Ashvin Notifier** shortcut in the Start Menu's Programs folder and a startup shortcut, then launches the app. The Start Menu shortcut provides the app identity used for the Windows notification sender name. Remove the Ashvin Notifier shortcut from the Startup folder to stop starting at login. Do not also start the app manually while it is already running; a second instance duplicates the tray icon and notifications.
 
 ## Use
 
@@ -71,10 +39,12 @@ If creating shortcuts manually, also place a shortcut named `Ashvin Notifier` in
 - Right-click tray icon: Open, Quit.
 
 **Names tab**
+
 - Enter first and last name, click Add.
 - Select a name, click Remove.
 
 **Notifications tab**
+
 - Lists faxes received for monitored names, newest first. Unread rows are bold.
 - Mark read: select rows and click Mark read, or double-click a row.
 - Mark all read: clears all unread.
@@ -101,14 +71,15 @@ If creating shortcuts manually, also place a shortcut named `Ashvin Notifier` in
 
 ## Files
 
-| File | Contents |
-|------|----------|
-| `run.py` | Application |
-| `test_run.py` | Self-check: `python test_run.py` |
-| `ashvin.png` | Tray icon |
-| `.env` | API credentials |
-| `names.json` | Monitored names |
-| `notifications.json` | Notification history |
+| File                 | Contents                                             |
+| -------------------- | ---------------------------------------------------- |
+| `run.py`             | Application                                          |
+| `get_started.ps1`    | Checks Python, creates shortcuts, and starts the app |
+| `test_run.py`        | Self-check: `python test_run.py`                     |
+| `ashvin.png`         | Tray icon                                            |
+| `.env`               | API credentials                                      |
+| `names.json`         | Monitored names                                      |
+| `notifications.json` | Notification history                                 |
 
 ## Privacy
 
