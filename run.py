@@ -3,10 +3,12 @@ import json
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from ctypes import wintypes
-from tkinter import ttk
+from tkinter import messagebox, ttk
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import pystray
 import requests
@@ -138,6 +140,7 @@ class App:
         colors = {
             "teal": "#0a4e5d",
             "teal_dark": "#083f4b",
+            "teal_disabled": "#415257",
             "mist": "#e9f1f4",
             "ink": "#101828",
             "muted": "#606873",
@@ -165,8 +168,13 @@ class App:
                      darkcolor="white", focuscolor=colors["teal"], font=bold, padding=(12, 5))
         st.map("TButton", background=[("active", colors["mist"])], lightcolor=[("active", colors["mist"])], darkcolor=[("active", colors["mist"])])
         st.configure("Accent.TButton", background=colors["teal"], foreground="white", lightcolor=colors["teal"], darkcolor=colors["teal"], focuscolor="white")
-        st.map("Accent.TButton", background=[("active", colors["teal_dark"])], lightcolor=[("active", colors["teal_dark"])],
-               darkcolor=[("active", colors["teal_dark"])])
+        active_teal = ("active", colors["teal_dark"])
+        st.map("Accent.TButton", background=[active_teal], lightcolor=[active_teal], darkcolor=[active_teal])
+        st.configure("Open.Accent.TButton", foreground=colors["mist"], focuscolor=colors["mist"])
+        disabled_teal = ("disabled", colors["teal_disabled"])
+        open_fill = [disabled_teal, active_teal]
+        st.map("Open.Accent.TButton", background=open_fill, lightcolor=open_fill, darkcolor=open_fill,
+               bordercolor=[disabled_teal], foreground=[("disabled", colors["line"])])
 
         # Treeview styling
         st.configure("Treeview", background=colors["mist"], fieldbackground=colors["mist"], foreground=colors["ink"], bordercolor=colors["mist"],
@@ -230,12 +238,16 @@ class App:
         self.notes_tree.tag_configure("unread", font=bold)
         self.notes_tree.tag_configure("read", foreground=colors["muted"])
         self.notes_tree.grid(row=0, column=0, rowspan=3, sticky="nsew", **pad)
-        notes.rowconfigure(2, weight=1)  # keep both buttons at the top
-        self.notes_tree.bind("<Double-1>", lambda e: self.mark_read(self.notes_tree.selection()))
+        notes.rowconfigure(2, weight=1)  # keep buttons at the top
+        self.notes_tree.bind("<Double-1>", self.open_notification)
         ttk.Button(notes, text="Mark read", command=lambda: self.mark_read(self.notes_tree.selection())).grid(
             row=0, column=1, sticky="new", **pad)
         ttk.Button(notes, text="Mark all read", command=lambda: self.mark_read(self.notes_tree.get_children())).grid(
             row=1, column=1, sticky="new", **pad)
+        self.open_document_button = ttk.Button(notes, text="Open document", style="Open.Accent.TButton",
+                                              command=self.open_notification, state="disabled")
+        self.open_document_button.grid(row=2, column=1, sticky="new", **pad)
+        self.notes_tree.bind("<<TreeviewSelect>>", self.update_open_document_button)
 
         # Status bar at the bottom of the main frame
         self.status = ttk.Label(frame, text="Waiting for first check…", style="Muted.TLabel")
@@ -283,6 +295,36 @@ class App:
             self.notes[int(iid)]["read"] = True
         save_json(NOTES_FILE, self.notes)
         self.refresh_notes()
+
+    def update_open_document_button(self, event=None):
+        self.open_document_button.state(["!disabled"] if len(self.notes_tree.selection()) == 1 else ["disabled"])
+
+    def open_notification(self, event=None):
+        """ Opens the selected notification in the default web browser and marks it as read """
+
+        # production safety check here. someone WILL find a way to do this.  
+        if event is None:
+            selected = self.notes_tree.selection()
+            if len(selected) != 1:
+                return
+            iid = selected[0]
+        else:
+            iid = self.notes_tree.identify_row(event.y)
+            if not iid:
+                return
+
+        # Build URL from the document ID and organization ID
+        doc_id = self.notes[int(iid)]["doc_id"]
+        url = (f"https://app.ashvin.ai/app/organizations/{quote(self.org_id, safe='')}"
+               f"/files/{quote(doc_id, safe='')}")
+        self.mark_read((iid,))
+        try:
+            opened = webbrowser.open(url)
+        except (OSError, webbrowser.Error) as exc:
+            messagebox.showerror("Could not open fax", str(exc), parent=self.root)
+            return
+        if not opened:
+            messagebox.showerror("Could not open fax", "Could not open the default browser.", parent=self.root)
 
     def on_hits(self, hits):
         """Saves JSON data for new notifications, triggers notifications for new items"""

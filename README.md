@@ -44,15 +44,11 @@ Use `python run.py` to see errors in a console. `pythonw.exe` runs python applic
 **Notifications tab**
 
 - Lists faxes received for monitored names, newest first. Unread rows are bold.
-- Mark read: select rows and click Mark read, or double-click a row.
+- Double-click a row or select one and click "Open document" to open the fax in your default browser and mark it read.
+- Mark read: select rows and click Mark read.
 - Mark all read: clears all unread.
 
 **Red dot**: shown on the tray icon and the Notifications tab while any notification is unread.
-
-## Limitations
-
-- Clicking a notification does not open the fax in Ashvin.
-- The panel opens at the bottom-right of the primary display only.
 
 ## Files
 
