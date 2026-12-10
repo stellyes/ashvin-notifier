@@ -38,10 +38,14 @@ Use `python run.py` to see errors in a console. `pythonw.exe` runs python applic
 
 **Names tab**
 
+![Monitor patient documents based on name](./images/names.png)
+
 - Enter first and last name, click Add.
 - Select a name, click Remove.
 
 **Notifications tab**
+
+![Monitor incoming faxes and open them directly in browser](./images/notifications.png)
 
 - Lists faxes received for monitored names, newest first. Unread rows are bold.
 - Double-click a row or select one and click "Open document" to open the fax in your default browser and mark it read.
