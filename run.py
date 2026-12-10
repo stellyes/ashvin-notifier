@@ -1,4 +1,4 @@
-import ctypes
+import ctypes	# vile. absolutely disgusting library. anti-pythonic. borderline hate speech.
 import json
 import threading
 import time
