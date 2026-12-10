@@ -22,15 +22,13 @@ Windows tray app. Alerts when Ashvin receives a fax for a monitored patient name
 
 ## Run
 
+You shouldn't need to do this unless the startup script is not suitable for you. `get_started.ps1` should handle running the application and starting it on system boot.
+
 ```
 pythonw run.py
 ```
 
 Use `python run.py` to see errors in a console. `pythonw.exe` runs python applications without opening a console window, hence why it's preferred in this specific use case.
-
-## Start at login
-
-`get_started.ps1` creates an **Ashvin Notifier** shortcut in the Start Menu's Programs folder and a startup shortcut, then launches the app. The Start Menu shortcut provides the app identity used for the Windows notification sender name. Remove the Ashvin Notifier shortcut from the Startup folder to stop starting at login. Do not also start the app manually while it is already running; a second instance duplicates the tray icon and notifications.
 
 ## Use
 
@@ -50,19 +48,6 @@ Use `python run.py` to see errors in a console. `pythonw.exe` runs python applic
 - Mark all read: clears all unread.
 
 **Red dot**: shown on the tray icon and the Notifications tab while any notification is unread.
-
-## Behavior
-
-- Checks Ashvin every 5 minutes, and once at launch.
-- Scans documents created in the last 24 hours.
-- Name matching ignores case and surrounding spaces.
-- Alerts when Ashvin matches a patient to the document, a few minutes after receipt.
-- Displays received times in the computer's local time zone; timestamps without an offset are treated as UTC.
-- Windows notification text: `Ashvin: Incoming documents for "First Last"`.
-- First check after launch adds missed faxes to the Notifications tab without Windows notifications.
-- Faxes older than 24 hours at launch are not detected.
-- Keeps the 200 most recent notifications.
-- Check failures show in the panel status line. Checking continues.
 
 ## Limitations
 
