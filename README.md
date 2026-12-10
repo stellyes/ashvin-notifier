@@ -34,8 +34,17 @@ Use `python run.py` to see errors in a console.
 
 Create a shortcut in the Startup folder.
 
+Windows uses the app's registered identity as the notification sender name. Create a matching shortcut in the Start Menu's Programs folder, named **Ashvin Notifier**, so notifications show that name instead of Python.
+
 **PowerShell** (run from the project folder):
 ```
+$programs = [Environment]::GetFolderPath('Programs')
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut($programs + '\Ashvin Notifier.lnk')
+$s.TargetPath = (Get-Command pythonw).Source
+$s.Arguments = '"' + (Resolve-Path run.py) + '"'
+$s.WorkingDirectory = (Get-Location).Path
+$s.Save()
+
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup') + '\Ashvin Notifier.lnk')
 $s.TargetPath = (Get-Command pythonw).Source
 $s.Arguments = '"' + (Resolve-Path run.py) + '"'
@@ -52,6 +61,8 @@ $s.Save()
 6. Right-click the shortcut > Properties. Set Start in to `<project folder>`. Click OK.
 
 Remove the shortcut to stop starting at login. Do not also start the app manually; a second instance duplicates the tray icon and notifications.
+
+If creating shortcuts manually, also place a shortcut named `Ashvin Notifier` in the Start Menu's Programs folder (`shell:Programs`) with the same target, arguments, and Start in folder.
 
 ## Use
 

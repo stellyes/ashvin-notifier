@@ -1,13 +1,21 @@
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-from run import fmt_time, matches, new_notifications
+from run import APP_USER_MODEL_ID, fmt_time, matches, new_notifications, set_app_user_model_id
 
 # Verifies query format, not patient information 
 doc = {"patients": [{"first_name": "Jane", "last_name": "Smith"}, {"first_name": None, "last_name": "Doe"}]}
 assert matches(doc, [("jane", " SMITH ")]) == [("jane", " SMITH ")]
 assert matches(doc, [("John", "Smith")]) == []
 assert matches({"patients": None}, [("Jane", "Smith")]) == []
+print("ok")
+
+# Verifies the Windows notification sender identity.
+with patch("run.ctypes.windll", create=True) as windll:
+    setter = windll.shell32.SetCurrentProcessExplicitAppUserModelID
+    setter.return_value = 0
+    set_app_user_model_id()
+    setter.assert_called_once_with(APP_USER_MODEL_ID)
 print("ok")
 
 class PacificDateTime(datetime):

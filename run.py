@@ -20,6 +20,17 @@ MAX_NOTES = 200  # shortcut: oldest notifications are dropped past this, raise i
 RED = "#d92d20"
 API = "https://app.ashvin.ai/api/v1"
 POLL_SECONDS = 300  # docs ask for polling intervals of 5 minutes or longer
+APP_USER_MODEL_ID = "Ashvin.Notifier"
+
+
+def set_app_user_model_id():
+    """Set the application user model ID for Windows taskbar integration."""
+    set_id = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
+    set_id.argtypes = [ctypes.c_wchar_p]
+    set_id.restype = ctypes.c_long
+    result = set_id(APP_USER_MODEL_ID)
+    if result < 0:
+        raise OSError(f"Could not set the app identity (HRESULT 0x{result & 0xFFFFFFFF:08X})")
 
 
 def load_env():
@@ -96,6 +107,7 @@ def fetch_recent_docs(api_key, org_id):
 
 class App:
     def __init__(self):
+        set_app_user_model_id()                                         # so that "Python" isn't the displayed app name lol
         env = load_env()                                                # dot env
         self.api_key = env.get("employee_key") or env["manager_key"]    # prefer employee key if available
         self.org_id = env["org_id"]                                     # organization ID 
@@ -263,6 +275,7 @@ class App:
         self.refresh_notes()
 
     def on_hits(self, hits):
+        """Saves JSON data for new notifications, triggers notifications for new items"""
         new = new_notifications(hits, self.notes)
         if new:
             self.notes = (new[::-1] + self.notes)[:MAX_NOTES]
@@ -271,7 +284,7 @@ class App:
             # The first check after launch only fills the tab, so a restart doesn't fire a burst of toasts.
             if not self.first_poll:
                 for f, l in dict.fromkeys((n["first"], n["last"]) for n in new):
-                    self.icon.notify(f'Ashvin: Incoming documents for "{f} {l}"', "Ashvin")
+                    self.icon.notify(f'Processing new documents for "{f} {l}"', "Incoming Fax")
         self.first_poll = False
 
     def toggle(self):
