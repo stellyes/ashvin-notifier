@@ -1,11 +1,13 @@
 import ctypes	# vile. absolutely disgusting library. anti-pythonic. borderline hate speech.
 import json
+import os
+import sys
 import threading
 import time
 import tkinter as tk
 import webbrowser
 from ctypes import wintypes
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -14,9 +16,11 @@ import pystray
 import requests
 from PIL import Image, ImageDraw, ImageTk
 
-HERE = Path(__file__).parent # directory containing this script
-NAMES_FILE = HERE / "names.json"
-NOTES_FILE = HERE / "notifications.json"
+HERE = Path(__file__).parent # directory containing this script or bundled assets
+FROZEN = getattr(sys, "frozen", False)
+DATA_DIR = Path(os.environ["LOCALAPPDATA"]) / "Ashvin Notifier" if FROZEN else HERE
+NAMES_FILE = DATA_DIR / "names.json"
+NOTES_FILE = DATA_DIR / "notifications.json"
 MAX_NOTES = 200  # shortcut: oldest notifications are dropped past this, raise it if people need a longer history
 RED = "#d92d20"
 API = "https://app.ashvin.ai/api/v1"
@@ -37,11 +41,44 @@ def set_app_user_model_id():
 def load_env():
     """Get the deets from the .env file."""
     env = {}
-    for line in (HERE / ".env").read_text().splitlines():
+    for line in (DATA_DIR / ".env").read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
             k, v = line.split("=", 1)
             env[k.strip()] = v.strip().strip('"').strip("'")
     return env
+
+
+def setup_credentials():
+    """Prompt for credentials on the first launch of the installed app."""
+    env_file = DATA_DIR / ".env"
+    if env_file.exists():
+        return True
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        values = []
+        for label, secret in (("API key", True), ("organization ID", False)):
+            while True:
+                value = simpledialog.askstring(
+                    "Ashvin Notifier setup",
+                    f"Enter your {label}. Contact your administrator if you need it.",
+                    show="*" if secret else None, parent=root,
+                )
+                if value is None:
+                    return False
+                value = value.strip()
+                if value and not any(c in value for c in "\r\n") and value[0] not in "'\"" and value[-1] not in "'\"":
+                    values.append(value)
+                    break
+                messagebox.showerror("Invalid value", f"Enter a valid {label}.", parent=root)
+
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with env_file.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(f"employee_key={values[0]}\norg_id={values[1]}\n")
+        return True
+    finally:
+        root.destroy()
 
 
 def load_json(path, default):
@@ -415,4 +452,8 @@ class App:
 
 
 if __name__ == "__main__":
-    App().run()
+    try:
+        if not FROZEN or setup_credentials():
+            App().run()
+    except (OSError, KeyError, ValueError) as exc:
+        messagebox.showerror("Ashvin Notifier could not start", str(exc))

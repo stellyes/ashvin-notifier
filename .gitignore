@@ -3,3 +3,8 @@ names.json
 __pycache__/
 notifications.json
 docs.html
+.venv/
+build/
+dist/
+installer-output/
+*.spec
